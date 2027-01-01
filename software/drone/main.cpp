@@ -135,7 +135,7 @@ namespace drone {
       LOGln("Set attitude target: throttle=%f, roll=%f, pitch=%f, yaw=%f", throttle, target_orientation.x, target_orientation.y, target_orientation.z);
     } else if (strcmp(message_type, "set_motor_speeds") == 0) {
       for (uint8_t i = 0; i < 4; i++)
-        motor_speeds[i] = doc[i];
+        motor_speeds[i] = doc[String(i).c_str()];
       control_mode = 1;
       LOGln("Set motor speeds: fl=%f, fr=%f, bl=%f, br=%f", motor_speeds[0], motor_speeds[1], motor_speeds[2], motor_speeds[3]);
     } else if (strcmp(message_type, "set_pid_constants") == 0) {
@@ -145,11 +145,11 @@ namespace drone {
         if (pid.isNull())
           continue;
         if (pid["p"].is<float>() && abs((float)pid["p"]) <= 5)
-          pid_constants[i].x = pid["p"];
+          pid_constants[i].x = pid["p"] | pid_constants[i].x;
         if (pid["i"].is<float>() && abs((float)pid["i"]) <= 5)
-          pid_constants[i].y = pid["i"];
+          pid_constants[i].y = pid["i"] | pid_constants[i].y;
         if (pid["d"].is<float>() && abs((float)pid["d"]) <= 5)
-          pid_constants[i].z = pid["d"];
+          pid_constants[i].z = pid["d"] | pid_constants[i].z;
       }
       LOGln("Set pid constants: roll: %f, %f, %f, pitch: %f, %f, %f, yaw: %f, %f, %f", pid_constants[0].x, pid_constants[0].y, pid_constants[0].z, pid_constants[1].x, pid_constants[1].y, pid_constants[1].z, pid_constants[2].x, pid_constants[2].y, pid_constants[2].z);
       if (doc["save_permanently"] == true) {
