@@ -4,10 +4,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="script.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        main {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: calc(8 * var(--s));
+
+            @media (min-aspect-ratio: 3/2) {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .table-icons {
+                margin-bottom: 0;
+
+                td:nth-child(2) {
+                    width: calc(25 * var(--s));
+                }
+            }
+        }
+    </style>
     <link rel="icon" href="data:,">
     <title>Purploid-Monitor</title>
+    <script src="js/global.js"></script>
+    <script src="js/monitor.js"></script>
 </head>
 
 <body>

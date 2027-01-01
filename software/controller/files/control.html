@@ -1,14 +1,209 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="script.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        #control_mode_select {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-wrap: nowrap;
+            gap: calc(6 * var(--s));
+            flex-wrap: wrap;
+
+            h2 {
+                margin-right: auto;
+                margin-bottom: 0;
+            }
+
+            @media (orientation: portrait) {
+                gap: 0;
+
+                h2 {
+                    margin-right: 100%;
+                    margin-bottom: calc(4 * var(--s));
+                }
+            }
+
+            a {
+                position: relative;
+                display: inline-block;
+                color: #8914c0;
+                text-decoration: none;
+                padding: calc(2 * var(--s)) calc(5 * var(--s));
+                font-size: calc(4 * var(--s));
+            }
+
+            a.view_transition {
+                view-transition-name: active_mode;
+            }
+
+            a#active_mode {
+                font-weight: 1000;
+                color: #17c03e;
+            }
+
+            a::before {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                inset: -50%;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                box-sizing: border-box;
+                background-color: #300060;
+                filter: blur(calc(3 * var(--s)));
+                pointer-events: none;
+            }
+        }
+
+        joystick,
+        slider {
+            border: 1px solid #360046ff;
+            background-color: #190019aa;
+
+            handle {
+                background-color: #005720;
+                border: 1px solid #00ff5e;
+            }
+        }
+
+        #attitude_control {
+            view-transition-name: attitude_control;
+
+            joystick {
+                bottom: calc(23 * var(--s));
+                width: calc(35 * var(--s));
+                height: calc(35 * var(--s));
+
+                handle {
+                    width: calc(15 * var(--s));
+                    height: calc(15 * var(--s));
+                }
+            }
+
+            #pitch_roll {
+                left: calc(6 * var(--s));
+            }
+
+            #throttle_yaw {
+                right: calc(6 * var(--s));
+            }
+
+            @media (orientation: landscape) {
+                joystick {
+                    bottom: calc(6 * var(--s));
+                }
+
+                #pitch_roll {
+                    left: calc(23 * var(--s));
+                }
+
+                #throttle_yaw {
+                    right: calc(6 * var(--s));
+                }
+            }
+        }
+
+        #separate_motor_control {
+            view-transition-name: separate_motor_control;
+
+            slider {
+                width: calc(50 * var(--s));
+                height: calc(4 * var(--s));
+                border-radius: calc(2 * var(--s));
+
+                handle {
+                    width: calc(4 * var(--s));
+                    height: calc(7 * var(--s));
+                    border-radius: calc(2 * var(--s));
+                }
+            }
+
+            #Back-Left-Motor,
+            #Back-Right-Motor {
+                bottom: calc(25 * var(--s));
+            }
+
+            #Front-Left-Motor,
+            #Front-Right-Motor {
+                bottom: calc(60 * var(--s));
+            }
+
+            #Back-Left-Motor,
+            #Front-Left-Motor {
+                left: calc(42 * var(--s));
+            }
+
+            #Front-Right-Motor,
+            #Back-Right-Motor {
+                right: calc(25 * var(--s));
+            }
+
+            @media (max-aspect-ratio: 1/1) {
+                slider {
+                    left: calc((100% - 50 * var(--s)) / 2) !important;
+                }
+
+                #Front-Left-Motor {
+                    bottom: calc(105 * var(--s));
+                }
+
+                #Front-Right-Motor {
+                    bottom: calc(80 * var(--s));
+                }
+
+                #Back-Left-Motor {
+                    bottom: calc(55 * var(--s));
+                }
+
+                #Back-Right-Motor {
+                    bottom: calc(30 * var(--s));
+                }
+            }
+
+            slider::after {
+                text-wrap: nowrap;
+                content: attr(id);
+                position: absolute;
+                bottom: calc(8 * var(--s));
+                font-size: calc(5 * var(--s));
+                font-weight: 700;
+                vertical-align: middle;
+                text-align: center;
+                width: 100%;
+            }
+        }
+
+        #attitude_control:not(.active_mode),
+        #separate_motor_control:not(.active_mode) {
+            display: none;
+        }
+    </style>
     <link rel="icon" href="data:,">
     <title>Purploid-Control</title>
+    <script src="js/global.js"></script>
+    <script src="js/control.js"></script>
 </head>
+
 <body>
-    <joystick id="pitch_roll"></joystick>
-    <joystick id="throttle_yaw"></joystick>
+    <div id="control_mode_select">
+        <h2>Control mode:</h2>
+        <a href="?mode=0">Attitude Control</a>
+        <a href="?mode=1">Separate Motors</a>
+    </div>
+    <div id="attitude_control">
+        <joystick id="pitch_roll"></joystick>
+        <joystick id="throttle_yaw"></joystick>
+    </div>
+    <div id="separate_motor_control">
+        <slider id="Front-Left-Motor" min="0" max="100" value="0"></slider>
+        <slider id="Front-Right-Motor" min="0" max="100" value="0"></slider>
+        <slider id="Back-Left-Motor" min="0" max="100" value="0"></slider>
+        <slider id="Back-Right-Motor" min="0" max="100" value="0"></slider>
+    </div>
 </body>

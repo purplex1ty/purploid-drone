@@ -1,0 +1,295 @@
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 400;
+    src: url(fonts/roboto.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Material Symbols Rounded';
+    font-style: normal;
+    font-weight: 100 700;
+    /* 
+    download from link in https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,100..700,0,0&icon_names=altitude,compress,home,flight,desktop_windows,instant_mix,thermometer,speed,360,mobile_rotate
+    add needed icons to the end and download the file src: url(<here>) put it into assets/icons.woff2
+    */
+    src: url(fonts/icons.woff2) format('woff2');
+}
+
+@view-transition {
+    navigation: auto;
+}
+
+/* sizing */
+:root {
+    --s: min(1vw, 1vh, 7px);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    font-family: "Roboto";
+    font-optical-sizing: auto;
+    font-weight: 500;
+    font-style: normal;
+    font-variation-settings: "wdth" 100;
+    color: #8914c0;
+    box-sizing: border-box;
+}
+
+body {
+    display: flow-root;
+    min-height: 100dvh;
+    width: 100%;
+    background-color: black;
+
+    a {
+        color: #1ecc46;
+    }
+
+    p,
+    label,
+    a {
+        font-size: calc(3.5 * var(--s));
+    }
+
+    h1 {
+        margin-top: calc(5 * var(--s));
+        margin-bottom: calc(5 * var(--s));
+        text-align: center;
+        font-size: calc(13 * var(--s));
+        font-weight: 1000;
+        color: #1ecc46;
+    }
+
+    h2 {
+        margin-bottom: calc(4 * var(--s));
+        font-weight: 1000;
+        font-size: calc(6 * var(--s));
+        color: #1ecc46;
+    }
+
+    h3 {
+        margin-bottom: calc(3 * var(--s));
+        font-weight: 1000;
+        font-size: calc(4 * var(--s));
+        color: #1ecc46;
+    }
+
+    ::selection,
+    ::-moz-selection {
+        background-color: #17c03e88;
+    }
+
+    h1::selection,
+    h2::selection,
+    h3::selection,
+    h1::-moz-selection,
+    h2::-moz-selection,
+    h3::-moz-selection {
+        background-color: #8a14c054;
+    }
+
+    nav {
+        /* full size: calc(17 * var(--u))*/
+        background-color: #1200237b;
+        border-top: 3px solid #120023;
+        backdrop-filter: blur(5px);
+        display: flex;
+        align-items: center;
+        padding: calc(3.5 * var(--s)) calc(6 * var(--s));
+        justify-content: space-between;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+
+        a {
+            height: calc(9 * var(--s));
+
+            span.rounded-icon {
+                color: #004824;
+                font-size: calc(9 * var(--s));
+                font-variation-settings:
+                    'FILL' 0,
+                    'wght' 400,
+                    'GRAD' 0,
+                    'opsz' 24;
+            }
+        }
+
+        a#current_page span {
+            color: #17c03e;
+            text-shadow: #17c03e 0 0 min(4vw, 4vh);
+            font-variation-settings: 'wght' 600;
+        }
+
+        @media (orientation: landscape) {
+            padding: calc(6 * var(--s)) calc(4 * var(--s));
+            right: unset;
+            top: 0;
+            flex-direction: column;
+            border-right: 3px solid #120023;
+            border-top: unset;
+        }
+    }
+
+    .table-icons {
+        margin-left: calc(3 * var(--s));
+        margin-block: calc(6 * var(--s));
+        font-size: calc(3 * var(--s));
+
+        td:nth-child(1) {
+            width: calc(9 * var(--s));
+        }
+
+        td:nth-child(2) {
+            width: calc(15 * var(--s));
+        }
+
+        td:nth-child(3) {
+            text-wrap-mode: nowrap;
+        }
+
+        tr {
+            display: flex;
+            align-items: center;
+        }
+
+        span.rounded-icon {
+            font-size: calc(6 * var(--s));
+        }
+    }
+
+    button,
+    input,
+    select {
+        font-size: calc(3 * var(--s));
+        font-weight: 1000;
+        background-color: #21004181;
+        border: 1px solid #8a14c063;
+        border-radius: calc(1 * var(--s));
+        transition: border .5s ease, background-color .5s ease;
+    }
+
+    button:hover,
+    input:hover,
+    select:hover,
+    select:focus {
+        background-color: #2a064d;
+        border: 1px solid #8914c0;
+    }
+
+    button {
+        font-size: calc(3 * var(--s));
+        font-weight: 1000;
+        border-radius: calc(1.5 * var(--s));
+        padding: calc(2 * var(--s)) calc(6 * var(--s));
+    }
+
+    input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: calc(4 * var(--s));
+        height: calc(4 * var(--s));
+        margin-left: calc(7 * var(--s));
+        display: grid;
+        place-content: center;
+    }
+
+    input[type="checkbox"]::before {
+        content: "";
+        width: calc(2.5 * var(--s));
+        height: calc(2.5 * var(--s));
+        background-color: #17c03e;
+        transform: scale(0);
+        transition: .1s transform ease-in-out;
+        clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+
+    input[type="checkbox"]:checked::before {
+        transform: scale(1);
+    }
+
+    .rounded-icon {
+        font-family: 'Material Symbols Rounded';
+        font-weight: normal;
+        font-style: normal;
+        line-height: 1;
+        letter-spacing: normal;
+        text-transform: none;
+        display: inline-block;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        font-feature-settings: 'liga';
+        -moz-font-feature-settings: 'liga';
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+
+    .prevent-select {
+        -webkit-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+
+    .panel {
+        padding: calc(5 * var(--s));
+        background-color: #1200237b;
+        border-radius: calc(2 * var(--s));
+        border: 3px solid #120023;
+    }
+}
+
+/* view-transition slide animation */
+main {
+    margin: calc(8 * var(--s));
+    margin-bottom: calc(25 * var(--s));
+
+    @media (orientation: landscape) {
+        margin: calc(8 * var(--s));
+        margin-left: calc(25 * var(--s));
+    }
+}
+
+main.view_transition {
+    view-transition-name: content;
+}
+
+::view-transition-old(content) {
+    animation: slide-out 400ms ease-in-out both;
+}
+
+::view-transition-new(content) {
+    animation: slide-in 400ms ease-in-out both;
+}
+
+@keyframes slide-out {
+    to {
+        translate: 100vw 0;
+    }
+}
+
+@keyframes slide-in {
+    from {
+        translate: -100vw 0;
+    }
+}
+
+@media (orientation: landscape) {
+    @keyframes slide-out {
+        to {
+            translate: 0 100vh;
+        }
+    }
+
+    @keyframes slide-in {
+        from {
+            translate: 0 -100vh;
+        }
+    }
+}

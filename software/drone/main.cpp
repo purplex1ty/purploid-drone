@@ -35,14 +35,17 @@ namespace drone {
 
   // input variables
   Vector3 target_orientation = {0.0, 0.0, 0.0};
-  bool enabled = false;
   float throttle = 0.0;
-  const float input_change_rate = 5.0;
+  const float throttle_multiplier = 10;
+  const float move_multiplier = 10;
+  const float yaw_multiplier = 10;
 
   // drone movement
   Vector3 orientation = {0.0, 0.0, 0.0};
-  Vector3 pid_output = {0.0, 0.0, 0.0};
   float altitude = 0.0;
+  float motor_speeds[4];     // 0=fl   1=fr   2=bl   3=br
+  uint8_t control_mode = 0;  // 0=attitude mode  1=seperate motors mode
+  Vector3 pid_output = {0.0, 0.0, 0.0};
   float delta_time = 0.0;
 
   // esp now handling
@@ -87,14 +90,9 @@ namespace drone {
     digitalWrite(motor_enable_pin, LOW);  // disable motors at start
     for (uint8_t i = 0; i < 4; i++) {
       pinMode(motor_pwm_pins[i], OUTPUT);
-#if defined(ESP32)
-      ledcAttachChannel(motor_pwm_pins[i], 5000, 8, i);  // attach pwm to the motor pins, 5kHz, 8-bit resolution
-      ledcWrite(motor_pwm_pins[i], 0);                   // set pwm duty cycle to 0, so motors are off
-#elif defined(ESP8266)
       analogWriteRange(255);              // 8-bit resolution
       analogWriteFreq(5000);              // 5kHz
       analogWrite(motor_pwm_pins[i], 0);  // set pwm duty cycle to 0, so motors are off
-#endif
     }
     LOGln("done.");
   }
@@ -125,11 +123,21 @@ namespace drone {
     const char* message_type = doc["msg"] | "";
     LOGln("Message type: %s", message_type);
     if (strcmp(message_type, "set_attitude_target") == 0) {
-      throttle = doc["t"];
-      target_orientation.x = doc["p"];
-      target_orientation.y = doc["r"];
-      target_orientation.z = doc["y"];
-      LOGln("Set control: throttle=%f, pitch=%f, roll=%f, yaw=%f", throttle, target_orientation.x, target_orientation.y, target_orientation.z);
+      throttle += doc["t"] * throttle_multiplier;
+      if (throttle > 200.0)
+        throttle = 200.0;
+      if (throttle < 0.0)
+        throttle = 0.0;
+      target_orientation.x = doc["r"] * move_multiplier;
+      target_orientation.y = doc["p"] * move_multiplier;
+      target_orientation.z += doc["y"] * yaw_multiplier;
+      control_mode = 0;
+      LOGln("Set attitude target: throttle=%f, roll=%f, pitch=%f, yaw=%f", throttle, target_orientation.x, target_orientation.y, target_orientation.z);
+    } else if (strcmp(message_type, "set_motor_speeds") == 0) {
+      for (uint8_t i = 0; i < 4; i++)
+        motor_speeds[i] = doc[i];
+      control_mode = 1;
+      LOGln("Set motor speeds: fl=%f, fr=%f, bl=%f, br=%f", motor_speeds[0], motor_speeds[1], motor_speeds[2], motor_speeds[3]);
     } else if (strcmp(message_type, "set_pid_constants") == 0) {
       const char* terms[] = {"roll", "pitch", "yaw"};
       for (uint8_t i = 0; i < 3; i++) {
@@ -184,7 +192,7 @@ namespace drone {
 
   void init() {
     SERIAL_BEGIN(115200);
-    LOGln("\n\nPurploid-ESP32Drone starting...\t");
+    LOGln("\n\nPurploid-Drone starting...\t");
 
     save_pid_constants(false);
     save_sensor_calibration_data(false);
@@ -239,35 +247,32 @@ namespace drone {
   }
 
   void update_motors() {
-    // 0=fl   1=fr   2=bl   3=br
-    float motor_speeds[4];
-    memset(motor_speeds, throttle, sizeof(motor_speeds));
+    switch (control_mode) {
+    case 0:  // attitude control mode
+      for (uint8_t i = 0; i < 4; i++) motor_speeds[i] = throttle;
+      // yaw rotation
+      motor_speeds[0] += pid_output.z;
+      motor_speeds[1] -= pid_output.z;
+      motor_speeds[2] += pid_output.z;
+      motor_speeds[3] -= pid_output.z;
 
-    // yaw rotation
-    motor_speeds[0] += pid_output.z;
-    motor_speeds[1] -= pid_output.z;
-    motor_speeds[2] += pid_output.z;
-    motor_speeds[3] -= pid_output.z;
+      // roll rotation
+      motor_speeds[0] += pid_output.x;
+      motor_speeds[1] += pid_output.x;
+      motor_speeds[2] -= pid_output.x;
+      motor_speeds[3] -= pid_output.x;
 
-    // roll rotation
-    motor_speeds[0] += pid_output.x;
-    motor_speeds[1] += pid_output.x;
-    motor_speeds[2] -= pid_output.x;
-    motor_speeds[3] -= pid_output.x;
-
-    // pitch rotation
-    motor_speeds[0] += pid_output.y;
-    motor_speeds[1] += pid_output.y;
-    motor_speeds[2] -= pid_output.y;
-    motor_speeds[3] -= pid_output.y;
-
-    for (uint8_t i = 0; i < 4; i++) {
-#if defined(ESP32)
-      ledcWrite(motor_pwm_pins[i], motor_speeds[i]);
-#elif defined(ESP8266)
-      analogWrite(motor_pwm_pins[i], motor_speeds[i]);
-#endif
+      // pitch rotation
+      motor_speeds[0] += pid_output.y;
+      motor_speeds[1] += pid_output.y;
+      motor_speeds[2] -= pid_output.y;
+      motor_speeds[3] -= pid_output.y;
+      break;
+    case 1:  // seperate motors control mode
+      break;
     }
+
+    for (uint8_t i = 0; i < 4; i++) analogWrite(motor_pwm_pins[i], constrain(round(motor_speeds[i]), 0, 255));
   }
 
   void update_monitor() {

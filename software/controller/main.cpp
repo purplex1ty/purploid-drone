@@ -64,12 +64,18 @@ namespace controller {
       request->send(LittleFS, "/settings.html", "text/html");
     else if (path == "/style.css")
       request->send(LittleFS, "/style.css", "text/css");
-    else if (path == "/script.js")
-      request->send(LittleFS, "/script.js", "application/javascript");
-    else if (path == "/assets/roboto.woff2")
-      request->send(LittleFS, "/assets/roboto.woff2", "font/woff2");
-    else if (path == "/assets/icons.woff2")
-      request->send(LittleFS, "/assets/icons.woff2", "font/woff2");
+    else if (path == "/js/global.js")
+      request->send(LittleFS, "/js/global.js", "application/javascript");
+    else if (path == "/js/settings.js")
+      request->send(LittleFS, "/js/settings.js", "application/javascript");
+    else if (path == "/js/monitor.js")
+      request->send(LittleFS, "/js/monitor.js", "application/javascript");
+    else if (path == "/js/control.js")
+      request->send(LittleFS, "/js/control.js", "application/javascript");
+    else if (path == "/fonts/roboto.woff2")
+      request->send(LittleFS, "/fonts/roboto.woff2", "font/woff2");
+    else if (path == "/fonts/icons.woff2")
+      request->send(LittleFS, "/fonts/icons.woff2", "font/woff2");
     else if (path == "/setup.html") {
       request->send(LittleFS, "/setup.html", "text/html");
       if (request->hasParam("done"))

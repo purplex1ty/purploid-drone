@@ -4,10 +4,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="script.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        main {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: calc(8 * var(--s));
+
+            @media (min-aspect-ratio: 3/2) {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .table-icons {
+                margin-bottom: 0;
+
+                td:nth-child(2) {
+                    width: calc(25 * var(--s));
+                }
+            }
+
+            #pid_tuning {
+                table {
+                    margin-left: calc(3 * var(--s));
+                    margin-block: calc(6 * var(--s));
+                    font-size: calc(3 * var(--s));
+
+                    th,
+                    td {
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: calc(16 * var(--s));
+                    }
+
+                    th {
+                        font-weight: 1000;
+                    }
+
+                    :nth-child(1) {
+                        justify-content: start;
+                    }
+
+                    input {
+                        -moz-appearance: textfield;
+                        appearance: textfield;
+                        margin: 0;
+                        background-color: #21004181;
+                        border: 1px solid #8a14c063;
+                        border-radius: calc(1 * var(--s));
+                        color: #17c03e;
+                        padding: calc(1 * var(--s));
+                        text-align: center;
+                        font-size: calc(3 * var(--s));
+                        width: calc(13 * var(--s));
+                        height: calc(5 * var(--s));
+                        transition: border .5s ease, background-color .5s ease;
+
+                        ::-webkit-inner-spin-button,
+                        ::-webkit-outer-spin-button {
+                            margin: 0;
+                            -webkit-appearance: none;
+                        }
+                    }
+
+                    input:focus,
+                    input:hover {
+                        background-color: #2a064d;
+                        border: 1px solid #8914c0;
+                    }
+
+                    input::placeholder {
+                        opacity: .4;
+                        color: #8914c0;
+                    }
+
+                    tr {
+                        height: calc(7 * var(--s));
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+                }
+
+                div {
+                    display: flex;
+                    align-items: center;
+                    justify-content: start;
+
+                    button {
+                        margin-left: auto;
+                    }
+                }
+            }
+        }
+    </style>
     <link rel="icon" href="data:,">
     <title>Purploid-Settings</title>
+    <script src="js/global.js"></script>
+    <script src="js/settings.js"></script>
 </head>
 
 <body>

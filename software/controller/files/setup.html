@@ -1,18 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        p {
+            text-align: center;
+            margin-inline: calc(10 * var(--s));
+        }
+    </style>
     <link rel="icon" href="data:,">
-    <script src="script.js"></script>
     <title>Purploid-Setup</title>
 </head>
+
 <body>
     <h1>Welcome!</h1>
-    <p>To start with the purploid-drone, click <a href="http://purploid.io" target="_blank" rel="noopener noreferrer">here</a> (or open it manually: http:/&zwnj;/purploid&zwnj;.io)</p>
+    <p>To start with the purploid-drone, click <a href="http://purploid.io" target="_blank"
+            rel="noopener noreferrer">here</a> (or open it manually: http:/&zwnj;/purploid&zwnj;.io)</p>
+    <script src="js/global.js"></script>
     <script>
         if (!window.location.search.includes("done")) { setTimeout(() => { window.location.replace(window.location + "?done"); }, 200); }
     </script>
 </body>
+
 </html>
