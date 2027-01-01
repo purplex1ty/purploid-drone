@@ -123,14 +123,14 @@ namespace drone {
     const char* message_type = doc["msg"] | "";
     LOGln("Message type: %s", message_type);
     if (strcmp(message_type, "set_attitude_target") == 0) {
-      throttle += doc["t"] * throttle_multiplier;
+      throttle += doc["t"].as<float>() * throttle_multiplier;
       if (throttle > 200.0)
         throttle = 200.0;
       if (throttle < 0.0)
         throttle = 0.0;
-      target_orientation.x = doc["r"] * move_multiplier;
-      target_orientation.y = doc["p"] * move_multiplier;
-      target_orientation.z += doc["y"] * yaw_multiplier;
+      target_orientation.x = doc["r"].as<float>() * move_multiplier;
+      target_orientation.y = doc["p"].as<float>() * move_multiplier;
+      target_orientation.z += doc["y"].as<float>() * yaw_multiplier;
       control_mode = 0;
       LOGln("Set attitude target: throttle=%f, roll=%f, pitch=%f, yaw=%f", throttle, target_orientation.x, target_orientation.y, target_orientation.z);
     } else if (strcmp(message_type, "set_motor_speeds") == 0) {

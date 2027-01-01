@@ -62,8 +62,8 @@ namespace controller {
       request->send(LittleFS, "/monitor.html", "text/html");
     else if (path == "/settings.html")
       request->send(LittleFS, "/settings.html", "text/html");
-    else if (path == "/style.css")
-      request->send(LittleFS, "/style.css", "text/css");
+    else if (path == "/styles.css")
+      request->send(LittleFS, "/styles.css", "text/css");
     else if (path == "/js/global.js")
       request->send(LittleFS, "/js/global.js", "application/javascript");
     else if (path == "/js/settings.js")
