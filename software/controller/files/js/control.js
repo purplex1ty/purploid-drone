@@ -129,7 +129,7 @@ function setup_control_page() {
             const throttle_yaw = joysticks.find((joystick) => { if (joystick.joystick_element.id == "throttle_yaw") return true; });
 
             // send all joystick control data merged via websocket
-            if (websocket_connected && (pitch_roll.pos_changed || throttle_yaw.pos_changed)) {
+            if (websocket_connected && (pitch_roll.pos_changed || throttle_yaw.x != 0 || throttle_yaw.y != 0)) {
                 pitch_roll.pos_changed = throttle_yaw.pos_changed = false;
                 websocket.send(JSON.stringify({ msg: "set_attitude_target", "r": pitch_roll.x, "p": -pitch_roll.y, "y": throttle_yaw.x, "t": -throttle_yaw.y }));
             }

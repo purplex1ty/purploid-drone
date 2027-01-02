@@ -28,7 +28,7 @@ struct Vector3 {
 };
 
 namespace controller {
-  // access point info 
+  // access point info
   const char* ap_ssid = "purploid-drone";
   const char* ap_pass = nullptr;
 
@@ -37,8 +37,7 @@ namespace controller {
   static AsyncWebServer server(80);
   static AsyncWebSocket ws("/");
 
-  // message parsing and handling
-  JsonDocument doc;
+  // client handling
   volatile bool client_setup = false;
 
   // esp now objects
@@ -117,6 +116,7 @@ namespace controller {
 
   void ws_handle_message(AsyncWebSocketClient* client, unsigned char* data, size_t len) {
     LOGln("WS Incoming message: ");
+    JsonDocument doc;
     doc.clear();
     deserializeJson(doc, data);
 #ifdef DEBUG
@@ -125,8 +125,9 @@ namespace controller {
 #endif
     const char* message_type = doc["msg"] | "";
     LOGln("Message type: %s", message_type);
-    if (esp_now_send(esp_now_drone_address, data, len) != ESP_OK)
-      LOGln("Error forwarding websocket message to drone via esp_now");
+    esp_err_t result = esp_now_send(esp_now_drone_address, data, len);
+    if (result != ESP_OK)
+      LOGln("Error forwarding websocket message via esp_now: %s", esp_err_to_name(result));
   }
 
   void ws_event(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, unsigned char* data, size_t len) {
@@ -183,6 +184,7 @@ namespace controller {
   }
 
   void esp_now_receive(const uint8_t* mac, const uint8_t* data, int len) {
+    JsonDocument doc;
     doc.clear();
     deserializeJson(doc, data);
     const String message_type = doc["msg"];
@@ -199,8 +201,6 @@ namespace controller {
   }
 
   void init_esp_now() {
-    WiFi.mode(WIFI_STA);
-    WiFi.STA.begin();
     // mac-address: CC:DB:A7:62:B1:EC
     // LOGln("mac-address: %s", WiFi.macAddress().c_str());
 
@@ -210,7 +210,8 @@ namespace controller {
     }
     esp_now_register_send_cb(esp_now_send_cb_t(esp_now_sent));
     memcpy(esp_now_drone.peer_addr, esp_now_drone_address, 6);
-    esp_now_drone.channel = 0;
+    esp_now_drone.channel = 1;
+    esp_now_drone.ifidx = WIFI_IF_AP;
     esp_now_drone.encrypt = false;
 
     if (esp_now_add_peer(&esp_now_drone) != ESP_OK) {
@@ -224,8 +225,9 @@ namespace controller {
     SERIAL_BEGIN(115200);
     LOG("\n\nInitializing server...         ");
 
-    init_esp_now();
+    WiFi.mode(WIFI_AP_STA);
     init_server();
+    init_esp_now();
 
     LOGln("done.");
   }

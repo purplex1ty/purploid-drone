@@ -20,9 +20,9 @@
 
 namespace drone {
   // motor pins
-  const uint8_t motor_pwm_pins[4] = {D0, D5, D6, D7};
-  const uint8_t motor_enable_pin = D8;
-  const uint8_t i2c_sda = D2, i2c_scl = D1;
+  const uint8_t motor_pwm_pins[4] = {D0, D5, D6, D7};  // 0=fl   1=fr   2=bl   3=br
+  const uint8_t motor_enable_pin = D1;
+  const uint8_t i2c_sda = D3, i2c_scl = D2;
 
   // pid and sensor filter tuning
   const float complementary_filter_alpha = 0.98;
@@ -49,7 +49,6 @@ namespace drone {
   float delta_time = 0.0;
 
   // esp now handling
-  JsonDocument doc;
   Preferences prefs;
   uint8_t esp_now_controller_address[] = {0xCC, 0xDB, 0xA7, 0x62, 0xB1, 0xEC};
 
@@ -76,7 +75,7 @@ namespace drone {
       prefs.putBytes("acc_offset", &mpu6050::acc_offset, sizeof(mpu6050::acc_offset));
       prefs.putBytes("gyro_offset", &mpu6050::gyro_offset, sizeof(mpu6050::gyro_offset));
       LOGln("Successfully wrote sensor_calibration_data to fs, acc_offset: x=%f, y=%f, z=%f, gyro_offset: roll=%f, pitch=%f, yaw=%f", mpu6050::acc_offset.x, mpu6050::acc_offset.y, mpu6050::acc_offset.z, mpu6050::gyro_offset.x, mpu6050::gyro_offset.y, mpu6050::gyro_offset.z);
-    } else if (prefs.getBytesLength("pid_constants") == sizeof(pid_constants)) {  // just read if already initialised
+    } else if (prefs.getBytesLength("acc_offset") == sizeof(mpu6050::acc_offset) && prefs.getBytesLength("gyro_offset") == sizeof(mpu6050::gyro_offset)) {  // just read if already initialised
       prefs.getBytes("acc_offset", &mpu6050::acc_offset, sizeof(mpu6050::acc_offset));
       prefs.getBytes("gyro_offset", &mpu6050::gyro_offset, sizeof(mpu6050::gyro_offset));
       LOGln("Successfully read sensor_calibration_data from fs, acc_offset: x=%f, y=%f, z=%f, gyro_offset: roll=%f, pitch=%f, yaw=%f", mpu6050::acc_offset.x, mpu6050::acc_offset.y, mpu6050::acc_offset.z, mpu6050::gyro_offset.x, mpu6050::gyro_offset.y, mpu6050::gyro_offset.z);
@@ -86,8 +85,8 @@ namespace drone {
 
   void init_motors() {
     LOG("Initializing motors...          ");
-    pinMode(motor_enable_pin, OUTPUT);    // init enable pin as output
-    digitalWrite(motor_enable_pin, LOW);  // disable motors at start
+    pinMode(motor_enable_pin, OUTPUT);     // init enable pin as output
+    digitalWrite(motor_enable_pin, HIGH);  // enable motors
     for (uint8_t i = 0; i < 4; i++) {
       pinMode(motor_pwm_pins[i], OUTPUT);
       analogWriteRange(255);              // 8-bit resolution
@@ -114,6 +113,7 @@ namespace drone {
 
   void esp_now_receive(uint8_t* mac, uint8_t* data, uint8_t len) {
     LOGln("esp_now Incoming message: %u", len);
+    JsonDocument doc;
     doc.clear();
     deserializeJson(doc, data, len);
 #ifdef DEBUG
@@ -134,8 +134,8 @@ namespace drone {
       control_mode = 0;
       LOGln("Set attitude target: throttle=%f, roll=%f, pitch=%f, yaw=%f", throttle, target_orientation.x, target_orientation.y, target_orientation.z);
     } else if (strcmp(message_type, "set_motor_speeds") == 0) {
-      for (uint8_t i = 0; i < 4; i++)
-        motor_speeds[i] = doc[String(i).c_str()];
+      const char* keys[] = {"0", "1", "2", "3"};
+      for (uint8_t i = 0; i < 4; i++) motor_speeds[i] = doc[keys[i]];
       control_mode = 1;
       LOGln("Set motor speeds: fl=%f, fr=%f, bl=%f, br=%f", motor_speeds[0], motor_speeds[1], motor_speeds[2], motor_speeds[3]);
     } else if (strcmp(message_type, "set_pid_constants") == 0) {
@@ -166,7 +166,7 @@ namespace drone {
         pid["i"] = pid_constants[i].y;
         pid["d"] = pid_constants[i].z;
       }
-      char response[256];
+      char response[250];
       size_t len = serializeJson(doc, response);
       LOGln("Sent pid_constants: %s", response);
       if (esp_now_send(esp_now_controller_address, (unsigned char*)&response, len) != 0)
@@ -179,6 +179,10 @@ namespace drone {
     WiFi.mode(WIFI_STA);
     // mac-address: 18:FE:34:ED:AA:80
     // LOGln("mac-address: %s", WiFi.macAddress().c_str());
+    WiFi.disconnect();
+    wifi_set_channel(1);
+    wifi_set_sleep_type(NONE_SLEEP_T);
+
     if (esp_now_init() != 0) {
       LOG("Error initializing esp_now");
       stop_program();
@@ -205,7 +209,7 @@ namespace drone {
 
   void reduce_gyro_error(Vector3* vec) {
     vec->x = abs(vec->x) > 0.02 ? vec->x : 0.0;
-    vec->y = abs(vec->y) > 0.04 ? vec->x : 0.0;
+    vec->y = abs(vec->y) > 0.04 ? vec->y : 0.0;
     vec->z = abs(vec->z) > 0.03 ? vec->z : 0.0;
   }
 
@@ -272,7 +276,7 @@ namespace drone {
       break;
     }
 
-    for (uint8_t i = 0; i < 4; i++) analogWrite(motor_pwm_pins[i], constrain(round(motor_speeds[i]), 0, 255));
+    for (uint8_t i = 0; i < 4; i++) analogWrite(motor_pwm_pins[i], constrain(round(motor_speeds[i] * 255), 0, 255));
   }
 
   void update_monitor() {
@@ -280,6 +284,7 @@ namespace drone {
     if (millis() < last_time)
       return;
     last_time = millis() + 1000;
+    JsonDocument doc;
     doc.clear();
     doc["msg"] = "update_monitor";
     {  // bmp180
@@ -312,17 +317,20 @@ namespace drone {
       orientation_object["p"] = orientation.y;
       orientation_object["y"] = orientation.z;
     }
-    char response[512];
+    char response[250];
     size_t len = serializeJson(doc, response);
     if (esp_now_send(esp_now_controller_address, (unsigned char*)&response, len) != 0)
       LOGln("Error forwarding update_monitor message to controller via esp_now");
   }
 
   void update() {
-    static unsigned long last_time = 0.0;
+    static unsigned long last_time = micros();
 
     delta_time = (micros() - last_time) / 1000000.0;
     last_time = micros();
+
+    if (delta_time <= 0.00001)
+      return;
 
     if (mpu6050::calibrating) {
       mpu6050::calibrate();
