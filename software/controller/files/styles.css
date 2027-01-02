@@ -24,6 +24,7 @@
 /* sizing */
 :root {
     --s: min(1vw, 1vh, 7px);
+    --heading-color: #1ecc46;
 }
 
 * {
@@ -45,7 +46,7 @@ body {
     background-color: black;
 
     a {
-        color: #1ecc46;
+        color: var(--heading-color);
     }
 
     p,
@@ -60,14 +61,14 @@ body {
         text-align: center;
         font-size: calc(13 * var(--s));
         font-weight: 1000;
-        color: #1ecc46;
+        color: var(--heading-color);
     }
 
     h2 {
         margin-bottom: calc(4 * var(--s));
         font-weight: 1000;
         font-size: calc(6 * var(--s));
-        color: #1ecc46;
+        color: var(--heading-color);
     }
 
     h3 {

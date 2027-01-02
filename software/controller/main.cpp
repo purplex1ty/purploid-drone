@@ -1,4 +1,5 @@
 #include <ArduinoJson.h>
+#include <Bluepad32.h>
 #include <DNSServer.h>
 #include <ESPAsyncWebServer.h>
 #include <WiFi.h>
@@ -40,6 +41,10 @@ namespace controller {
   // client handling
   volatile bool client_setup = false;
 
+  // ps4 controller handling
+  ControllerPtr controller = nullptr;
+  uint8_t controller_color_time;
+
   // esp now objects
   esp_now_peer_info_t esp_now_drone;
   uint8_t esp_now_drone_address[] = {0x18, 0xFE, 0x34, 0xED, 0xAA, 0x80};
@@ -47,6 +52,65 @@ namespace controller {
   void stop_program() {
     while (true)  // loop indefinitely
       yield();
+  }
+
+  void controller_connected(ControllerPtr ctl) {
+    if (controller == nullptr) {
+      controller = ctl;
+      LOGln("Connected: %s", ctl->getModelName().c_str());
+    }
+  }
+
+  void controller_disconnected(ControllerPtr ctl) {
+    if (controller == ctl) {
+      controller = nullptr;
+      LOGln("Disconnected");
+    }
+  }
+
+  void update_controller_color() {
+    static uint32_t next_color_update = millis();
+    if (millis() < next_color_update)
+      return;
+      next_color_update = millis() + 30;
+    // controller color gradient
+    controller_color_time += 1;
+    if (controller_color_time >= 200)
+      controller_color_time = 0;
+    float t = (float)controller_color_time / 50.0;
+    if (t < 2.0) {
+      if (t >= 1.0)
+        t = 2.0 - t;
+      controller->setColorLED(t * 30, t * 204, t * 70);
+    } else {
+      t = t - 2.0;
+      if (t >= 1.0)
+        t = 2.0 - t;
+      controller->setColorLED(t * 137, t * 20, t * 192);
+    }
+  }
+
+  void update_controller() {
+    static uint32_t next_plot = millis();
+    BP32.update();
+    if (controller && controller->isConnected()) {
+      update_controller_color();
+      if (millis() > next_plot) {
+        LOGln(">LX:%d\n>LY:%d\n>RX:%d\n>RY:%d\n>L2:%d\n>R2:%d\n", controller->axisX(), -controller->axisY(), controller->axisRX(), -controller->axisRY(), controller->brake(), controller->throttle());
+        LOGln(">Cross:%d\n>Circle:%d\n>Square:%d\n>Triangle:%d\n>L1:%d\n>R1:%d\n", controller->a(), controller->b(), controller->x(), controller->y(), controller->l1(), controller->r1());
+        next_plot = millis() + 200;
+      }
+      if (controller->miscStart()) {
+        LOGln("Options button pressed, disconnecting controller");
+        controller->disconnect();
+      }
+    }
+  }
+
+  void init_controller() {
+    BP32.setup(&controller_connected, &controller_disconnected);
+    // BP32.forgetBluetoothKeys();
+    BP32.enableVirtualDevice(false);
   }
 
   void http_handle_main_domain(AsyncWebServerRequest* request) {
@@ -136,7 +200,7 @@ namespace controller {
       LOGln("WS client #%u connected from %s\n", (unsigned int)client->id(), client->remoteIP().toString().c_str());
       ws.cleanupClients();
       if (ws.count() > 1) {
-        Serial.printf("Rejecting client #%u - server busy\n", (unsigned int)client->id());
+        LOGln("Rejecting client #%u - server busy", (unsigned int)client->id());
         client->close(1008, "Only one client allowed");
         return;
       }
@@ -159,15 +223,15 @@ namespace controller {
 
   void init_server() {
     if (!WiFi.softAP(ap_ssid, ap_pass, 1, 0, 1)) {
-      LOG("Error initializing WiFi access point");
+      LOGln("Error initializing WiFi access point");
       stop_program();
     }
     if (!dns_server.start(53, "*", WiFi.softAPIP())) {
-      LOG("Error initializing DNS server");
+      LOGln("Error initializing DNS server");
       stop_program();
     }
     if (!LittleFS.begin()) {
-      Serial.println("Error initializing LittleFS");
+      LOGln("Error initializing LittleFS");
       stop_program();
     }
 
@@ -205,7 +269,7 @@ namespace controller {
     // LOGln("mac-address: %s", WiFi.macAddress().c_str());
 
     if (esp_now_init() != ESP_OK) {
-      LOG("Error initializing esp_now");
+      LOGln("Error initializing esp_now");
       stop_program();
     }
     esp_now_register_send_cb(esp_now_send_cb_t(esp_now_sent));
@@ -215,7 +279,7 @@ namespace controller {
     esp_now_drone.encrypt = false;
 
     if (esp_now_add_peer(&esp_now_drone) != ESP_OK) {
-      Serial.println("Error adding esp_now peer");
+      LOGln("Error adding esp_now peer");
       stop_program();
     }
     esp_now_register_recv_cb(esp_now_recv_cb_t(esp_now_receive));
@@ -228,6 +292,7 @@ namespace controller {
     WiFi.mode(WIFI_AP_STA);
     init_server();
     init_esp_now();
+    init_controller();
 
     LOGln("done.");
   }
@@ -235,6 +300,7 @@ namespace controller {
   void update() {
     dns_server.processNextRequest();
     ws.cleanupClients();
+    update_controller();
   }
 }
 
